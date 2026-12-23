@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<title>Registro de Ocorrências em Vias Públicas</title>
+<meta name="claude:search" content="Formulário para cidadãos registrarem buracos, crateras e outros problemas em ruas e rodovias, com data, localização por GPS ou endereço, tipo de problema e até três fotos. Inclui área de relatórios para gestores com filtros, totais por tipo e bairro, mudança de status e exportação em CSV. Funciona como um sistema de ouvidoria ou zeladoria urbana no navegador.">
+<style>
+/* ===== Base e tema ===== */
+:root{--azul:#1f4e79;--azul2:#2e6da4;--cinza:#f3f5f8;--borda:#d5dbe3;--texto:#1d2430;--erro:#b3261e;--ok:#1e7a3a;--aviso:#8a5a00;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--cinza);font-size:16px;line-height:1.45}
+header{background:var(--azul);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:1.15rem}
+header p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--borda);position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:14px 8px;border:0;background:none;font-size:1rem;cursor:pointer;border-bottom:3px solid transparent;color:#444}
+nav button[aria-selected=true]{border-bottom-color:var(--azul);color:var(--azul);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--borda);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 12px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:.95rem}
+.obr{color:var(--erro)}
+input,select,textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--borda);border-radius:8px;background:#fff;color:inherit;font-family:inherit}
+textarea{min-height:100px;resize:vertical}
+.grid{display:grid;gap:0 12px;grid-template-columns:1fr}
+@media(min-width:640px){.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:2fr 1fr 2fr}.c4{grid-template-columns:repeat(4,1fr)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;min-height:46px;border-radius:8px;border:1px solid var(--azul);background:var(--azul);color:#fff;font-size:1rem;cursor:pointer;text-decoration:none}
+.btn.sec{background:#fff;color:var(--azul)}
+.btn.peq{padding:6px 10px;min-height:36px;font-size:.88rem}
+.btn.perigo{border-color:var(--erro);background:#fff;color:var(--erro)}
+.btn.grande{width:100%;font-size:1.1rem;min-height:54px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.linha-btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.link{border:0;background:none;color:var(--azul);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.alternador{display:flex;border:1px solid var(--azul);border-radius:8px;overflow:hidden}
+.alternador button{flex:1;padding:12px 6px;border:0;background:#fff;color:var(--azul);font-size:1rem;cursor:pointer}
+.alternador button[aria-pressed=true]{background:var(--azul);color:#fff;font-weight:600}
+.msg{padding:10px 12px;border-radius:8px;margin-top:10px;font-size:.95rem}
+.msg.erro{background:#fdecea;color:var(--erro)}
+.msg.ok{background:#e7f5ec;color:var(--ok)}
+.msg.aviso{background:#fff6dd;color:var(--aviso)}
+.msg.info{background:#e8f0fa;color:var(--azul)}
+.msg ul{margin:6px 0 0;padding-left:20px}
+.campo-erro{border-color:var(--erro)!important;background:#fffafa}
+.erro-txt{color:var(--erro);font-size:.85rem;margin-top:4px}
+.oculto{display:none!important}
+.coords{font-family:ui-monospace,Consolas,monospace;font-size:.92rem;background:var(--cinza);padding:10px;border-radius:8px;margin-top:10px;word-break:break-word}
+.contador{font-size:.85rem;color:#666;text-align:right;margin-top:2px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.foto{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#ddd}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto button{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.foto .tam{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:.72rem;padding:2px 5px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:400;margin-top:10px}
+.chk input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:8px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:top}
+th{background:var(--cinza);white-space:nowrap}
+th.ord{cursor:pointer;user-select:none}
+th.ord::after{content:" \2195";color:#999}
+th.ord.asc::after{content:" \25B2";color:var(--azul)}
+th.ord.desc::after{content:" \25BC";color:var(--azul)}
+.tabela-wrap{overflow-x:auto}
+td select{padding:6px;min-width:120px;font-size:.9rem}
+.badge{display:inline-block;padding:1px 8px;border-radius:12px;font-size:.78rem;font-weight:600}
+.st-aberto{background:#fdecea;color:var(--erro)}
+.st-analise{background:#fff6dd;color:var(--aviso)}
+.st-resolvido{background:#e7f5ec;color:var(--ok)}
+.totais{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.totais{grid-template-columns:1fr 1fr}}
+.barra{height:8px;background:var(--azul2);border-radius:4px;min-width:2px}
+.resumo{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.resumo div{background:var(--cinza);border-radius:8px;padding:8px 14px;font-size:.88rem}
+.resumo b{display:block;font-size:1.35rem}
+.vazio{text-align:center;color:#666;padding:20px}
+dialog{border:0;border-radius:var(--r);padding:0;max-width:700px;width:94vw}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--azul);color:#fff}
+.dlg-cab h3{margin:0;font-size:1rem}
+.dlg-corpo{padding:16px;max-height:75vh;overflow:auto}
+.dlg-corpo dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:0}
+.dlg-corpo dt{font-weight:600}
+.dlg-corpo dd{margin:0;word-break:break-word}
+.dlg-corpo img{width:100%;border-radius:8px;margin-top:10px}
+.status-txt,.so-impressao{display:none}
+/* ===== Impressão / PDF: mostra só o relatório ===== */
+@media print{
+  header,nav,#aba-registro,.nao-imprimir,dialog{display:none!important}
+  body{background:#fff;font-size:10pt}
+  main{padding:0;max-width:none}
+  #aba-relatorios{display:block!important}
+  .card{border:0;padding:0;margin-bottom:10px}
+  .so-impressao{display:block}
+  td select{display:none}
+  .status-txt{display:inline}
+  a{color:inherit;text-decoration:none}
+  th,.barra,.badge,.resumo div{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ocorrências em Vias Públicas</h1>
+  <p>Registre buracos, crateras e outros problemas em ruas, estradas e rodovias</p>
+</header>
+
+<nav role="tablist">
+  <button role="tab" id="tab-registro" aria-selected="true" aria-controls="aba-registro">Registrar</button>
+  <button role="tab" id="tab-relatorios" aria-selected="false" aria-controls="aba-relatorios">Relatórios (gestor)</button>
+</nav>
+
+<main>
+<!-- ================= ABA DE REGISTRO ================= -->
+<section id="aba-registro" role="tabpanel" aria-labelledby="tab-registro">
+<form id="form" novalidate>
+  <div id="resumo-erros" class="msg erro oculto" role="alert" tabindex="-1"></div>
+  <div id="msg-sucesso" role="status"></div>
+
+  <div class="card">
+    <h2>1. Data da ocorrência</h2>
+    <p class="msg info" style="margin-top:0">A data e a hora são registradas automaticamente no momento do envio.</p>
+    <label class="chk"><input type="checkbox" id="ajustar-data"> Ajustar data e hora manualmente (ex.: problema visto mais cedo)</label>
+    <div id="bloco-data" class="oculto">
+      <label for="data">Data e hora <span class="obr">*</span></label>
+      <input type="datetime-local" id="data">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Localização <span class="obr">*</span></h2>
+    <div class="alternador" role="group" aria-label="Forma de informar a localização">
+      <button type="button" id="modo-gps" aria-pressed="true">📍 Usar GPS</button>
+      <button type="button" id="modo-manual" aria-pressed="false">✍️ Digitar endereço</button>
+    </div>
+
+    <div id="bloco-gps">
+      <div class="linha-btn"><button type="button" class="btn" id="btn-gps">Capturar minha localização</button></div>
+      <div id="gps-status" aria-live="polite"></div>
+      <div id="gps-resultado" class="coords oculto"></div>
+      <details id="coord-manual" style="margin-top:12px">
+        <summary style="cursor:pointer;color:var(--azul)">GPS bloqueado? Cole as coordenadas ou o link do mapa</summary>
+        <p style="font-size:.9rem;margin:8px 0 0">No app de mapas do celular, toque no ponto azul (sua posição), copie as coordenadas ou compartilhe o link e cole aqui. Ex.: <code>-3.7319, -38.5267</code></p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="coord-texto" placeholder="-3.7319, -38.5267 ou link do mapa" autocomplete="off">
+          <button type="button" class="btn" id="btn-coord">Usar</button>
+        </div>
+      </details>
+      <div class="grid c2">
+        <div><label for="gps-bairro">Bairro</label><input id="gps-bairro" autocomplete="off" placeholder="Preenchido pelo GPS quando possível"></div>
+        <div><label for="gps-cidade">Cidade</label><input id="gps-cidade" autocomplete="off"></div>
+      </div>
+      <label for="gps-ref">Ponto de referência</label>
+      <input id="gps-ref" placeholder="Ex.: em frente à escola municipal">
+    </div>
+
+    <div id="bloco-manual" class="oculto">
+      <div class="grid c3">
+        <div><label for="m-rua">Rua / avenida / rodovia <span class="obr">*</span></label><input id="m-rua" autocomplete="address-line1"></div>
+        <div><label for="m-numero">Número / km</label><input id="m-numero" inputmode="text" placeholder="s/n"></div>
+        <div><label for="m-bairro">Bairro <span class="obr">*</span></label><input id="m-bairro"></div>
+      </div>
+      <div class="grid c2">
+        <div><label for="m-cidade">Cidade <span class="obr">*</span></label><input id="m-cidade" autocomplete="address-level2"></div>
+        <div><label for="m-ref">Ponto de referência</label><input id="m-ref" placeholder="Ex.: próximo ao posto de saúde"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Tipo de problema</h2>
+    <div class="grid c2">
+      <div>
+        <label for="tipo">Tipo <span class="obr">*</span></label>
+        <select id="tipo"><option value="">Selecione...</option></select>
+      </div>
+      <div>
+        <label for="gravidade">Risco percebido</label>
+        <select id="gravidade"></select>
+      </div>
+    </div>
+    <label for="descricao">Descrição <span id="descr-obr" class="obr oculto">*</span></label>
+    <textarea id="descricao" maxlength="1000" placeholder="Tamanho aproximado, se ocupa a faixa inteira, se já causou acidente..."></textarea>
+    <div class="contador"><span id="descr-cont">0</span>/1000</div>
+  </div>
+
+  <div class="card">
+    <h2>4. Fotos (até 3)</h2>
+    <div class="linha-btn" style="margin-top:0">
+      <button type="button" class="btn sec" id="btn-camera">📷 Tirar foto</button>
+      <button type="button" class="btn sec" id="btn-galeria">🖼️ Escolher da galeria</button>
+    </div>
+    <input type="file" id="in-camera" accept="image/*" capture="environment" class="oculto">
+    <input type="file" id="in-galeria" accept="image/*" multiple class="oculto">
+    <div class="contador" id="fotos-cont" style="text-align:left;margin-top:8px">0 de 3 fotos</div>
+    <div id="fotos-msg" aria-live="polite"></div>
+    <div id="fotos-prev" class="fotos"></div>
+  </div>
+
+  <button type="button" class="btn grande" id="btn-enviar">Registrar ocorrência</button>
+  <div class="linha-btn"><button type="button" class="btn sec" id="btn-limpar">Limpar formulário</button></div>
+</form>
+</section>
+
+<!-- ================= ABA DE RELATÓRIOS ================= -->
+<section id="aba-relatorios" role="tabpanel" aria-labelledby="tab-relatorios" class="oculto">
+  <div class="so-impressao">
+    <h2 style="margin:0">Relatório de ocorrências em vias públicas</h2>
+    <p id="imp-info" style="margin:4px 0 12px;font-size:9pt"></p>
+  </div>
+
+  <div class="card nao-imprimir">
+    <h2>Filtros</h2>
+    <div class="grid c4">
+      <div><label for="f-de">De</label><input type="date" id="f-de"></div>
+      <div><label for="f-ate">Até</label><input type="date" id="f-ate"></div>
+      <div><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option></select></div>
+      <div><label for="f-status">Status</label><select id="f-status"><option value="">Todos</option></select></div>
+    </div>
+    <div class="grid c2">
+      <div><label for="f-bairro">Bairro</label><select id="f-bairro"><option value="">Todos</option></select></div>
+      <div><label for="f-busca">Buscar (protocolo, rua, descrição)</label><input type="search" id="f-busca"></div>
+    </div>
+    <div class="linha-btn">
+      <button type="button" class="btn sec" id="btn-limpar-filtros">Limpar filtros</button>
+      <button type="button" class="btn" id="btn-csv">Exportar CSV</button>
+      <button type="button" class="btn" id="btn-imprimir">Imprimir / PDF</button>
+      <button type="button" class="btn sec" id="btn-json">Backup JSON</button>
+      <button type="button" class="btn sec" id="btn-importar">Importar JSON</button>
+      <button type="button" class="btn sec" data-baixar-pagina-rel>Baixar página</button>
+      <input type="file" id="in-json" accept="application/json,.json" class="oculto">
+    </div>
+    <div id="rel-msg" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <div class="resumo" id="resumo"></div>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr>
+          <th class="ord" data-ord="id">Protocolo</th>
+          <th class="ord desc" data-ord="data">Data</th>
+          <th class="ord" data-ord="tipo">Tipo</th>
+          <th>Local</th>
+          <th class="ord" data-ord="bairro">Bairro</th>
+          <th class="ord" data-ord="status">Status</th>
+          <th>Fotos</th>
+          <th>Mapa</th>
+          <th class="nao-imprimir">Ações</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="totais">
+    <div class="card"><h2>Totais por tipo</h2><div id="tot-tipo"></div></div>
+    <div class="card"><h2>Totais por bairro</h2><div id="tot-bairro"></div></div>
+  </div>
+</section>
+</main>
+
+<!-- Detalhes de um registro -->
+<dialog id="dlg">
+  <div class="dlg-cab"><h3 id="dlg-titulo"></h3><button type="button" class="btn peq sec" id="dlg-fechar">Fechar</button></div>
+  <div class="dlg-corpo" id="dlg-corpo"></div>
+</dialog>
+
+<script data-app>
+'use strict';
+/* ===================== Configuração ===================== */
+const TIPOS = {
+  buraco:'Buraco', cratera:'Cratera', afundamento:'Asfalto afundado', rachadura:'Rachadura / trinca',
+  sinalizacao:'Falta de sinalização', bueiro:'Bueiro ou tampa danificada', erosao:'Erosão / desmoronamento',
+  drenagem:'Drenagem / alagamento', outro:'Outro'
+};
+const STATUS = {aberto:'Aberto', analise:'Em análise', resolvido:'Resolvido'};
+const ORDEM_STATUS = {aberto:0, analise:1, resolvido:2};
+const GRAVIDADE = {'':'Não informado', baixa:'Baixo', media:'Médio', alta:'Alto (risco imediato)'};
+const MAX_FOTOS = 3;           // limite de fotos por registro
+const MAX_MB = 15;             // tamanho máximo do arquivo original
+const LADO_MAX = 1280;         // maior lado da foto após compressão (px)
+const QUALIDADE_JPEG = 0.72;   // qualidade da compressão
+
+/* ===================== Utilitários ===================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const pad = n => String(n).padStart(2, '0');
+const paraInputLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtData = iso => iso ? new Date(iso).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'}) : '';
+const fmtTam = b => b >= 1048576 ? (b/1048576).toFixed(1).replace('.', ',') + ' MB' : Math.round(b/1024) + ' KB';
+const linkMapa = (lat, lon) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+const temCoord = l => l && typeof l.lat === 'number' && typeof l.lon === 'number';
+
+// Protocolo legível e único: OC-AAAAMMDD-XXXXXX
+function gerarId(d) {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const rnd = Array.from(bytes, b => (b % 36).toString(36)).join('').toUpperCase();
+  return `OC-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${rnd}`;
+}
+function msg(el, tipo, html) { el.innerHTML = html ? `<div class="msg ${tipo}">${html}</div>` : ''; }
+
+// Texto de endereço a partir do objeto de localização
+function enderecoTexto(l) {
+  if (!l) return '';
+  const rua = [l.rua, l.numero].filter(Boolean).join(', ');
+  const partes = [rua, l.cidade].filter(Boolean);
+  if (partes.length) return partes.join(' · ') + (l.referencia ? ` (ref.: ${l.referencia})` : '');
+  if (l.endereco) return l.endereco;
+  return temCoord(l) ? `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}` : '';
+}
+function bairroDe(r) { return (r.localizacao && r.localizacao.bairro || '').trim(); }
+
+// Página dentro de um quadro (ex.: visualizador do Claude), onde o navegador bloqueia GPS, impressão e downloads diretos
+const EM_QUADRO = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+
+// Cópia limpa do próprio HTML, capturada antes de a página ser modificada, para o botão "Baixar esta página"
+const FONTE_HTML = (() => {
+  const c = document.documentElement.cloneNode(true);
+  c.querySelectorAll('script:not([data-app])').forEach(s => s.remove()); // descarta scripts injetados pelo visualizador
+  return '<!DOCTYPE html>\n' + c.outerHTML;
+})();
+
+// Salva arquivo: usa o recurso de downloads do visualizador quando existir; senão, link de download comum
+let downloadsCap = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { downloadsCap = d; }).catch(() => {});
+}
+async function salvarArquivo(blob, nome) {
+  if (downloadsCap) {
+    try { await downloadsCap.save({filename: nome, data: blob}); return true; }
+    catch (e) { if (e && e.code === 'declined') return false; throw new Error(e && e.message || 'download indisponível'); }
+  }
+  baixar(blob, nome); return true;
+}
+function baixarPagina(alvo) {
+  salvarArquivo(new Blob([FONTE_HTML], {type: 'text/html'}), 'ocorrencias_vias.html')
+    .then(ok => { if (ok && alvo) msg(alvo, 'ok', 'Página salva. Abra o arquivo <strong>ocorrencias_vias.html</strong> no navegador do aparelho (Chrome, Safari etc.) e toque em "Capturar minha localização": o navegador vai perguntar se você autoriza.'); })
+    .catch(e => { if (alvo) msg(alvo, 'erro', 'Não foi possível salvar a página aqui: ' + esc(e.message)); });
+}
+
+// Lê coordenadas digitadas ou de links do Google Maps / OpenStreetMap
+function lerCoordenadas(txt) {
+  const t = decodeURIComponent(String(txt || '')).trim();
+  const pares = [
+    /[?&]mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)/,
+    /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+    /(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/,        // -3.7319, -38.5267
+    /(-?\d+,\d+)\s*[;\s]\s*(-?\d+,\d+)/            // -3,7319 -38,5267 (vírgula decimal)
+  ];
+  for (const re of pares) {
+    const m = t.match(re);
+    if (m) {
+      const lat = parseFloat(m[1].replace(',', '.')), lon = parseFloat(m[2].replace(',', '.'));
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return {lat, lon};
+    }
+  }
+  return null;
+}
+function usarCoordenadasColadas() {
+  const c = lerCoordenadas($('coord-texto').value), st = $('gps-status');
+  if (!c) { msg(st, 'erro', 'Não reconheci coordenadas nesse texto. Use o formato <code>-3.7319, -38.5267</code> ou cole o link do mapa.'); return; }
+  gps = {lat: c.lat, lon: c.lon, precisao: null, endereco: '', rua: '', capturadoEm: new Date().toISOString(), origem: 'coladas'};
+  renderGPS(); limparErros();
+  msg(st, 'ok', 'Coordenadas registradas. Confira o ponto no mapa antes de enviar.');
+  buscarEndereco(c.lat, c.lon);
+}
+
+function baixar(blob, nome) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const blobParaDataURL = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(b); });
+
+/* ===================== Banco local (IndexedDB) ===================== */
+// IndexedDB guarda as fotos como Blob, sem o limite de ~5 MB do localStorage.
+const DB = {
+  db: null,
+  abrir() {
+    return new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('Este navegador não oferece armazenamento local (IndexedDB).'));
+      const r = indexedDB.open('ocorrencias_vias', 1);
+      r.onupgradeneeded = () => {
+        const s = r.result.createObjectStore('registros', {keyPath: 'id'});
+        s.createIndex('data', 'data');
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(modo, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('registros', modo);
+      const req = fn(t.objectStore('registros'));
+      let out;
+      if (req) req.onsuccess = () => { out = req.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('Operação cancelada'));
+    });
+  },
+  memoria: null, // reserva em memória quando o navegador bloqueia o IndexedDB
+  todos()   { return this.memoria ? Promise.resolve([...this.memoria.values()]) : this.tx('readonly',  s => s.getAll()); },
+  salvar(r) { if (this.memoria) { this.memoria.set(r.id, r); return Promise.resolve(); } return this.tx('readwrite', s => s.put(r)); },
+  excluir(id){ if (this.memoria) { this.memoria.delete(id); return Promise.resolve(); } return this.tx('readwrite', s => s.delete(id)); }
+};
+function textoErroArmazenamento(e) {
+  if (e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || '')))
+    return 'Não há espaço suficiente no navegador. Exporte um backup, apague registros antigos já enviados ou use menos fotos.';
+  return 'Não foi possível salvar no navegador' + (e && e.message ? `: ${esc(e.message)}` : '.') + ' Em modo anônimo/privativo o armazenamento pode estar bloqueado.';
+}
+
+/* ===================== Estado do formulário ===================== */
+let modoLoc = 'gps';   // 'gps' ou 'manual'
+let gps = null;        // {lat, lon, precisao, endereco, rua, capturadoEm}
+let fotos = [];        // [{blob, url, nome}]
+let processandoFotos = false, salvando = false;
+
+/* ===================== Abas ===================== */
+function abrirAba(nome) {
+  const reg = nome === 'registro';
+  $('tab-registro').setAttribute('aria-selected', reg);
+  $('tab-relatorios').setAttribute('aria-selected', !reg);
+  $('aba-registro').classList.toggle('oculto', !reg);
+  $('aba-relatorios').classList.toggle('oculto', reg);
+  // Atualiza o endereço (#registrar / #relatorios) só quando o navegador permite.
+  // Em pré-visualizações (iframe "about:srcdoc") a troca de URL é bloqueada.
+  try {
+    if (location.protocol !== 'about:') history.replaceState(null, '', reg ? '#registrar' : '#relatorios');
+  } catch (_) { /* ignora: a troca de aba funciona sem mudar a URL */ }
+  if (!reg) carregarRelatorio();
+  window.scrollTo(0, 0);
+}
+
+/* ===================== Localização ===================== */
+function definirModo(m) {
+  modoLoc = m;
+  $('modo-gps').setAttribute('aria-pressed', m === 'gps');
+  $('modo-manual').setAttribute('aria-pressed', m === 'manual');
+  $('bloco-gps').classList.toggle('oculto', m !== 'gps');
+  $('bloco-manual').classList.toggle('oculto', m !== 'manual');
+  limparErros();
+}
+
+function capturarGPS() {
+  const st = $('gps-status'), btn = $('btn-gps');
+  const sugestao = ' <button type="button" class="link" data-ir-manual>Digitar o endereço</button>';
+  if (!('geolocation' in navigator)) {
+    msg(st, 'aviso', 'Este navegador não oferece localização por GPS.' + sugestao); return;
+  }
+  if (!window.isSecureContext) {
+    msg(st, 'aviso', 'O navegador só libera o GPS em páginas seguras (https ou arquivo local). Se não funcionar,' + sugestao.replace('Digitar', 'digite'));
+  }
+  btn.disabled = true; btn.textContent = 'Obtendo localização...';
+  msg(st, 'info', 'Aguardando o GPS. Em área aberta a resposta costuma ser mais rápida.');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    btn.disabled = false; btn.textContent = 'Capturar novamente';
+    const {latitude, longitude, accuracy} = pos.coords;
+    gps = {lat: latitude, lon: longitude, precisao: Math.round(accuracy), endereco: '', rua: '', capturadoEm: new Date().toISOString()};
+    renderGPS();
+    msg(st, accuracy > 100 ? 'aviso' : 'ok', accuracy > 100
+      ? `Localização obtida, mas com baixa precisão (± ${Math.round(accuracy)} m). Se puder, tente de novo com o GPS do aparelho ligado.`
+      : 'Localização obtida.');
+    limparErros();
+    await buscarEndereco(latitude, longitude);
+  }, err => {
+    btn.disabled = false; btn.textContent = 'Tentar novamente';
+    const textos = {
+      1: 'A localização foi negada. Para autorizar, libere a localização para esta página nas configurações do navegador e toque em "Tentar novamente". Você também pode',
+      2: 'Não foi possível determinar a posição (GPS desligado ou sem sinal). Ative a localização do aparelho ou',
+      3: 'O GPS demorou demais para responder. Tente novamente ou'
+    };
+    if (err.code === 1 && EM_QUADRO) {
+      // Dentro do visualizador o navegador nem chega a perguntar: oferece as saídas possíveis
+      msg(st, 'aviso', 'Nesta visualização o navegador não mostra o pedido de autorização da localização. Para autorizar o GPS, ' +
+        '<button type="button" class="link" data-baixar-pagina>baixe esta página</button> e abra o arquivo no navegador do celular ou do computador. ' +
+        'Se preferir continuar aqui, cole as coordenadas no campo abaixo ou' + sugestao.replace('Digitar', ' digite'));
+      $('coord-manual').open = true;
+    } else {
+      msg(st, 'erro', (textos[err.code] || 'Falha ao obter a localização. Você pode') + sugestao.replace('Digitar', ' digitar') +
+        (err.code === 1 ? '<br><small>Chrome no Android: toque no cadeado ao lado do endereço, depois em Permissões, Localização, Permitir. Safari no iPhone: Ajustes, Safari, Localização, Perguntar.</small>' : ''));
+      if (err.code !== 3) $('coord-manual').open = true;
+    }
+  }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+}
+
+// Endereço aproximado via OpenStreetMap/Nominatim (só se houver internet; é opcional)
+async function buscarEndereco(lat, lon) {
+  if (!navigator.onLine) return;
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=pt-BR&zoom=18`;
+    const r = await fetch(url, {signal: ctrl.signal, headers: {'Accept': 'application/json'}});
+    if (!r.ok) return;
+    const j = await r.json(); const a = j.address || {};
+    if (!gps || gps.lat !== lat) return; // usuário capturou outra posição nesse meio tempo
+    gps.endereco = j.display_name || '';
+    gps.rua = a.road || '';
+    const bairro = a.suburb || a.neighbourhood || a.quarter || a.city_district || '';
+    const cidade = a.city || a.town || a.village || a.municipality || '';
+    if (bairro && !$('gps-bairro').value) $('gps-bairro').value = bairro;
+    if (cidade && !$('gps-cidade').value) $('gps-cidade').value = cidade;
+    renderGPS();
+  } catch (_) { /* sem endereço: as coordenadas bastam */ }
+  finally { clearTimeout(t); }
+}
+
+function renderGPS() {
+  const el = $('gps-resultado');
+  if (!gps) { el.classList.add('oculto'); el.innerHTML = ''; return; }
+  el.classList.remove('oculto');
+  el.innerHTML = `Latitude: ${gps.lat.toFixed(6)}<br>Longitude: ${gps.lon.toFixed(6)}<br>Precisão: ${gps.precisao == null ? 'informada manualmente' : '± ' + gps.precisao + ' m'}` +
+    (gps.endereco ? `<br>Endereço aproximado: ${esc(gps.endereco)}` : '<br><small>Endereço aproximado indisponível (sem internet ou serviço fora do ar).</small>') +
+    `<br><a href="${linkMapa(gps.lat, gps.lon)}" target="_blank" rel="noopener">Conferir no mapa</a>`;
+}
+
+/* ===================== Fotos ===================== */
+function carregarImagem(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decodificação')); };
+    img.src = url;
+  });
+}
+// Reduz a foto para no máximo LADO_MAX px e converte para JPEG
+async function comprimir(file) {
+  const img = await carregarImagem(file);
+  const f = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * f), h = Math.round(img.naturalHeight * f);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', QUALIDADE_JPEG));
+  if (!blob) throw new Error('compressão');
+  return blob;
+}
+
+async function adicionarFotos(lista) {
+  if (processandoFotos) return;
+  processandoFotos = true; atualizarBotoesFoto();
+  const avisos = [];
+  msg($('fotos-msg'), 'info', 'Processando foto(s)...');
+  for (const f of lista) {
+    if (fotos.length >= MAX_FOTOS) { avisos.push(`"${esc(f.name)}" não foi incluída: o limite é de ${MAX_FOTOS} fotos. Remova uma para adicionar outra.`); continue; }
+    if (!f.type || !f.type.startsWith('image/')) { avisos.push(`"${esc(f.name)}" não é uma imagem.`); continue; }
+    if (f.size > MAX_MB * 1048576) { avisos.push(`"${esc(f.name)}" tem ${fmtTam(f.size)}; o máximo é ${MAX_MB} MB.`); continue; }
+    try {
+      const blob = await comprimir(f);
+      fotos.push({blob, url: URL.createObjectURL(blob), nome: f.name});
+    } catch (_) {
+      avisos.push(`Não foi possível abrir "${esc(f.name)}". Use JPG, PNG ou WEBP (fotos HEIC podem não abrir fora do Safari).`);
+    }
+  }
+  processandoFotos = false;
+  renderFotos();
+  msg($('fotos-msg'), avisos.length ? 'aviso' : '', avisos.length ? avisos.join('<br>') : '');
+}
+
+function renderFotos() {
+  $('fotos-prev').innerHTML = fotos.map((f, i) =>
+    `<div class="foto"><img src="${f.url}" alt="Foto ${i+1}"><button type="button" data-remover="${i}" aria-label="Remover foto ${i+1}">×</button><span class="tam">${fmtTam(f.blob.size)}</span></div>`).join('');
+  $('fotos-cont').textContent = `${fotos.length} de ${MAX_FOTOS} fotos`;
+  atualizarBotoesFoto();
+}
+function atualizarBotoesFoto() {
+  const cheio = fotos.length >= MAX_FOTOS || processandoFotos;
+  $('btn-camera').disabled = cheio; $('btn-galeria').disabled = cheio;
+}
+function removerFoto(i) {
+  URL.revokeObjectURL(fotos[i].url); fotos.splice(i, 1);
+  renderFotos(); msg($('fotos-msg'), '', '');
+}
+
+/* ===================== Validação ===================== */
+function limparErros() {
+  document.querySelectorAll('.campo-erro').forEach(e => { e.classList.remove('campo-erro'); e.removeAttribute('aria-invalid'); });
+  document.querySelectorAll('[data-erro]').forEach(e => e.remove());
+  $('resumo-erros').classList.add('oculto');
+}
+function validar() {
+  limparErros();
+  const erros = [];
+  const marcar = (id, texto) => {
+    const el = $(id);
+    el.classList.add('campo-erro'); el.setAttribute('aria-invalid', 'true');
+    const d = document.createElement('div'); d.className = 'erro-txt'; d.dataset.erro = ''; d.textContent = texto;
+    (el.closest('.linha-btn') || el).insertAdjacentElement('afterend', d);
+    erros.push({id, texto});
+  };
+  if ($('ajustar-data').checked) {
+    const v = $('data').value;
+    if (!v) marcar('data', 'Informe a data e a hora.');
+    else if (new Date(v) > new Date(Date.now() + 5 * 60000)) marcar('data', 'A data não pode estar no futuro.');
+  }
+  if (modoLoc === 'gps') {
+    if (!gps) marcar('btn-gps', 'Capture a localização pelo GPS ou troque para "Digitar endereço".');
+  } else {
+    if ($('m-rua').value.trim().length < 3) marcar('m-rua', 'Informe a rua, avenida ou rodovia.');
+    if (!$('m-bairro').value.trim()) marcar('m-bairro', 'Informe o bairro (ou a localidade, em área rural).');
+    if (!$('m-cidade').value.trim()) marcar('m-cidade', 'Informe a cidade.');
+  }
+  if (!$('tipo').value) marcar('tipo', 'Selecione o tipo de problema.');
+  if ($('tipo').value === 'outro' && $('descricao').value.trim().length < 10)
+    marcar('descricao', 'Para o tipo "Outro", descreva o problema (mínimo de 10 caracteres).');
+  return erros;
+}
+function mostrarResumoErros(erros) {
+  const box = $('resumo-erros');
+  box.innerHTML = `<strong>Corrija ${erros.length === 1 ? 'o item abaixo' : 'os itens abaixo'} antes de registrar:</strong><ul>` +
+    erros.map(e => `<li><button type="button" class="link" data-foco="${e.id}">${esc(e.texto)}</button></li>`).join('') + '</ul>';
+  box.classList.remove('oculto'); box.focus(); box.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+/* ===================== Envio ===================== */
+async function enviar(ev) {
+  if (ev) ev.preventDefault();
+  if (salvando) return;
+  if (processandoFotos) { msg($('fotos-msg'), 'aviso', 'Aguarde o processamento das fotos.'); return; }
+  msg($('msg-sucesso'), '', '');
+  const erros = validar();
+  if (erros.length) { mostrarResumoErros(erros); return; }
+
+  salvando = true; const btn = $('btn-enviar'); btn.disabled = true; btn.textContent = 'Salvando...';
+  const agora = new Date();
+  const manualData = $('ajustar-data').checked;
+  const data = manualData ? new Date($('data').value) : agora;
+  const loc = modoLoc === 'gps'
+    ? {modo: 'gps', lat: gps.lat, lon: gps.lon, precisao: gps.precisao, endereco: gps.endereco, rua: gps.rua, numero: '',
+       bairro: $('gps-bairro').value.trim(), cidade: $('gps-cidade').value.trim(), referencia: $('gps-ref').value.trim()}
+    : {modo: 'manual', lat: null, lon: null, precisao: null, endereco: '', rua: $('m-rua').value.trim(), numero: $('m-numero').value.trim(),
+       bairro: $('m-bairro').value.trim(), cidade: $('m-cidade').value.trim(), referencia: $('m-ref').value.trim()};
+  const reg = {
+    id: gerarId(agora), data: data.toISOString(), dataAjustada: manualData,
+    criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(),
+    localizacao: loc, tipo: $('tipo').value, gravidade: $('gravidade').value,
+    descricao: $('descricao').value.trim(), fotos: fotos.map(f => f.blob),
+    status: 'aberto', historico: [{status: 'aberto', em: agora.toISOString(), obs: 'Registro criado'}]
+  };
+  try {
+    await DB.salvar(reg);
+    limparFormulario();
+    msg($('msg-sucesso'), 'ok', `<strong>Ocorrência registrada.</strong> Protocolo: <strong>${reg.id}</strong>. Anote o número para acompanhar o andamento.`);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  } catch (e) {
+    msg($('msg-sucesso'), 'erro', textoErroArmazenamento(e));
+  } finally {
+    salvando = false; btn.disabled = false; btn.textContent = 'Registrar ocorrência';
+  }
+}
+
+function limparFormulario() {
+  $('form').reset();
+  gps = null; renderGPS(); msg($('gps-status'), '', ''); $('btn-gps').textContent = 'Capturar minha localização';
+  fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; renderFotos(); msg($('fotos-msg'), '', '');
+  $('bloco-data').classList.add('oculto'); $('descr-cont').textContent = '0'; $('descr-obr').classList.add('oculto');
+  limparErros();
+}
+
+/* ===================== Relatórios ===================== */
+let cache = [];
+let ordem = {campo: 'data', dir: 'desc'};
+
+async function carregarRelatorio() {
+  try { cache = await DB.todos(); }
+  catch (e) { msg($('rel-msg'), 'erro', 'Não foi possível ler os registros: ' + esc(e.message)); cache = []; }
+  popularBairros(); renderRelatorio();
+}
+
+// Lista de bairros sem duplicar grafias com acento/maiúsculas diferentes
+function popularBairros() {
+  const sel = $('f-bairro'), atual = sel.value, mapa = new Map();
+  cache.forEach(r => { const b = bairroDe(r); const k = b ? norm(b) : '__sem'; if (!mapa.has(k)) mapa.set(k, b || '(sem bairro)'); });
+  const ops = [...mapa.entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  sel.innerHTML = '<option value="">Todos</option>' + ops.map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  if (mapa.has(atual)) sel.value = atual;
+}
+
+function filtrados() {
+  const de = $('f-de').value, ate = $('f-ate').value, tipo = $('f-tipo').value, st = $('f-status').value;
+  const bairro = $('f-bairro').value, busca = norm($('f-busca').value);
+  const dDe = de ? new Date(de + 'T00:00:00') : null, dAte = ate ? new Date(ate + 'T23:59:59.999') : null;
+  const lista = cache.filter(r => {
+    const d = new Date(r.data);
+    if (dDe && d < dDe) return false;
+    if (dAte && d > dAte) return false;
+    if (tipo && r.tipo !== tipo) return false;
+    if (st && r.status !== st) return false;
+    if (bairro) { const b = bairroDe(r); if ((b ? norm(b) : '__sem') !== bairro) return false; }
+    if (busca) {
+      const l = r.localizacao || {};
+      const alvo = norm([r.id, r.descricao, l.rua, l.referencia, l.endereco, l.cidade].join(' '));
+      if (!alvo.includes(busca)) return false;
+    }
+    return true;
+  });
+  const chave = {
+    id: r => r.id, data: r => r.data, tipo: r => TIPOS[r.tipo] || r.tipo,
+    bairro: r => norm(bairroDe(r)) || '￿', status: r => ORDEM_STATUS[r.status] ?? 9
+  }[ordem.campo];
+  const s = ordem.dir === 'asc' ? 1 : -1;
+  return lista.sort((a, b) => {
+    const x = chave(a), y = chave(b);
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * s;
+  });
+}
+
+function renderRelatorio() {
+  const lista = filtrados();
+  const cont = {aberto: 0, analise: 0, resolvido: 0};
+  lista.forEach(r => { if (cont[r.status] !== undefined) cont[r.status]++; });
+  $('resumo').innerHTML =
+    `<div><b>${lista.length}</b>registros${lista.length !== cache.length ? ` (de ${cache.length})` : ''}</div>` +
+    Object.keys(STATUS).map(k => `<div><b>${cont[k]}</b>${STATUS[k].toLowerCase()}</div>`).join('');
+
+  $('tbody').innerHTML = lista.length ? lista.map(r => {
+    const l = r.localizacao || {};
+    const opts = Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${v}</option>`).join('');
+    return `<tr>
+      <td><button type="button" class="link" data-ver="${esc(r.id)}">${esc(r.id)}</button></td>
+      <td>${fmtData(r.data)}</td>
+      <td>${esc(TIPOS[r.tipo] || r.tipo)}${r.gravidade === 'alta' ? ' <span class="badge st-aberto">risco alto</span>' : ''}</td>
+      <td>${esc(enderecoTexto(l))}</td>
+      <td>${esc(bairroDe(r) || '-')}</td>
+      <td><select data-status="${esc(r.id)}" class="st-${r.status}" aria-label="Status do protocolo ${esc(r.id)}">${opts}</select><span class="status-txt">${STATUS[r.status] || r.status}</span></td>
+      <td>${(r.fotos || []).length}</td>
+      <td>${temCoord(l) ? `<a href="${linkMapa(l.lat, l.lon)}" target="_blank" rel="noopener">${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}</a>` : '-'}</td>
+      <td class="nao-imprimir" style="white-space:nowrap"><button type="button" class="btn peq sec" data-ver="${esc(r.id)}">Ver</button> <button type="button" class="btn peq perigo" data-excluir="${esc(r.id)}">Excluir</button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="9" class="vazio">${cache.length ? 'Nenhum registro corresponde aos filtros.' : 'Ainda não há ocorrências registradas neste aparelho.'}</td></tr>`;
+
+  document.querySelectorAll('th.ord').forEach(th => {
+    th.classList.remove('asc', 'desc');
+    if (th.dataset.ord === ordem.campo) th.classList.add(ordem.dir);
+  });
+  renderTotais(lista);
+}
+
+// Tabelas de totais por tipo e por bairro (sobre os registros filtrados)
+function renderTotais(lista) {
+  const tabela = (mapa) => {
+    const itens = [...mapa.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
+    if (!itens.length) return '<p class="vazio">Sem dados.</p>';
+    const max = itens[0][1], tot = lista.length;
+    return `<table><thead><tr><th>Item</th><th>Qtd.</th><th>%</th><th style="width:35%"></th></tr></thead><tbody>` +
+      itens.map(([n, q]) => `<tr><td>${esc(n)}</td><td>${q}</td><td>${(100 * q / tot).toFixed(1).replace('.', ',')}</td><td><div class="barra" style="width:${100 * q / max}%"></div></td></tr>`).join('') +
+      `<tr><th>Total</th><th>${tot}</th><th>100</th><th></th></tr></tbody></table>`;
+  };
+  const porTipo = new Map(), porBairro = new Map(), nomes = new Map();
+  lista.forEach(r => {
+    const t = TIPOS[r.tipo] || r.tipo; porTipo.set(t, (porTipo.get(t) || 0) + 1);
+    const b = bairroDe(r), k = b ? norm(b) : '__sem';
+    if (!nomes.has(k)) nomes.set(k, b || '(sem bairro)');
+    porBairro.set(nomes.get(k), (porBairro.get(nomes.get(k)) || 0) + 1);
+  });
+  $('tot-tipo').innerHTML = tabela(porTipo);
+  $('tot-bairro').innerHTML = tabela(porBairro);
+}
+
+async function mudarStatus(id, novo) {
+  const r = cache.find(x => x.id === id); if (!r || r.status === novo) return;
+  const antigo = r.status, agora = new Date().toISOString();
+  r.status = novo; r.atualizadoEm = agora;
+  r.historico = (r.historico || []).concat({status: novo, em: agora, obs: `Alterado de "${STATUS[antigo]}" para "${STATUS[novo]}"`});
+  try { await DB.salvar(r); msg($('rel-msg'), 'ok', `Status do protocolo ${esc(id)} alterado para "${STATUS[novo]}".`); }
+  catch (e) { r.status = antigo; r.historico.pop(); msg($('rel-msg'), 'erro', textoErroArmazenamento(e)); }
+  renderRelatorio();
+}
+
+async function excluir(id) {
+  // Confirmação em dois toques no próprio botão (caixas de confirmação são bloqueadas em visualizadores)
+  const btn = document.querySelector(`[data-excluir="${CSS.escape(id)}"]`);
+  if (btn && !btn.dataset.confirmar) {
+    btn.dataset.confirmar = '1'; btn.textContent = 'Confirmar exclusão';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.confirmar; btn.textContent = 'Excluir'; } }, 4000);
+    return;
+  }
+  try { await DB.excluir(id); msg($('rel-msg'), 'ok', `Registro ${esc(id)} excluído.`); await carregarRelatorio(); }
+  catch (e) { msg($('rel-msg'), 'erro', 'Falha ao excluir: ' + esc(e.message)); }
+}
+
+/* ----- Detalhes ----- */
+let urlsDetalhe = [];
+function verDetalhes(id) {
+  const r = cache.find(x => x.id === id); if (!r) return;
+  const l = r.localizacao || {};
+  urlsDetalhe = (r.fotos || []).map(b => URL.createObjectURL(b));
+  const linha = (t, v) => v ? `<dt>${t}</dt><dd>${v}</dd>` : '';
+  $('dlg-titulo').textContent = `Protocolo ${r.id}`;
+  $('dlg-corpo').innerHTML = `<dl>
+    ${linha('Data', fmtData(r.data) + (r.dataAjustada ? ' (ajustada manualmente)' : ''))}
+    ${linha('Registrado em', fmtData(r.criadoEm))}
+    ${linha('Tipo', esc(TIPOS[r.tipo] || r.tipo))}
+    ${linha('Risco', esc(GRAVIDADE[r.gravidade || '']))}
+    ${linha('Status', `<span class="badge st-${r.status}">${STATUS[r.status]}</span>`)}
+    ${linha('Localização', l.modo === 'gps' ? 'GPS' : 'Informada manualmente')}
+    ${linha('Endereço', esc([l.rua, l.numero].filter(Boolean).join(', ')))}
+    ${linha('Bairro', esc(l.bairro))}
+    ${linha('Cidade', esc(l.cidade))}
+    ${linha('Referência', esc(l.referencia))}
+    ${linha('Endereço aprox. (GPS)', esc(l.endereco))}
+    ${temCoord(l) ? linha('Coordenadas', `${l.lat.toFixed(6)}, ${l.lon.toFixed(6)} ${l.precisao == null ? '(coladas manualmente)' : `(± ${l.precisao} m)`} <a href="${linkMapa(l.lat, l.lon)}" target="_blank" rel="noopener">abrir no mapa</a>`) : ''}
+    ${linha('Descrição', esc(r.descricao).replace(/\n/g, '<br>'))}
+    ${linha('Histórico', (r.historico || []).map(h => `${fmtData(h.em)}: ${esc(h.obs || STATUS[h.status])}`).join('<br>'))}
+  </dl>` + (urlsDetalhe.length ? urlsDetalhe.map((u, i) => `<img src="${u}" alt="Foto ${i + 1} do protocolo ${esc(r.id)}">`).join('') : '<p>Sem fotos.</p>');
+  const d = $('dlg');
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+function fecharDetalhes() {
+  const d = $('dlg'); if (d.close) d.close(); else d.removeAttribute('open');
+}
+
+/* ----- Exportações ----- */
+function csvCampo(v) {
+  let s = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && isNaN(Number(s))) s = "'" + s; // evita injeção de fórmulas no Excel
+  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function exportarCSV() {
+  const lista = filtrados();
+  if (!lista.length) { msg($('rel-msg'), 'aviso', 'Não há registros para exportar com os filtros atuais.'); return; }
+  const cab = ['protocolo','data','data_ajustada','tipo','risco','descricao','modo_localizacao','latitude','longitude','precisao_m',
+               'rua','numero','bairro','cidade','referencia','endereco_aproximado','status','qtd_fotos','link_mapa','criado_em','atualizado_em'];
+  const linhas = lista.map(r => {
+    const l = r.localizacao || {};
+    return [r.id, fmtData(r.data), r.dataAjustada ? 'sim' : 'não', TIPOS[r.tipo] || r.tipo, GRAVIDADE[r.gravidade || ''], r.descricao,
+      l.modo, temCoord(l) ? l.lat.toFixed(6) : '', temCoord(l) ? l.lon.toFixed(6) : '', l.precisao ?? '',
+      l.rua, l.numero, l.bairro, l.cidade, l.referencia, l.endereco, STATUS[r.status] || r.status, (r.fotos || []).length,
+      temCoord(l) ? linkMapa(l.lat, l.lon) : '', fmtData(r.criadoEm), fmtData(r.atualizadoEm)].map(csvCampo).join(';');
+  });
+  // BOM + ponto e vírgula: abre corretamente no Excel em português
+  salvarArquivo(new Blob(['﻿' + [cab.join(';')].concat(linhas).join('\r\n')], {type: 'text/csv;charset=utf-8'}),
+         `ocorrencias_${new Date().toISOString().slice(0, 10)}.csv`)
+    .then(ok => msg($('rel-msg'), ok ? 'ok' : 'aviso', ok ? `${lista.length} registro(s) exportado(s) em CSV.` : 'Exportação cancelada.'))
+    .catch(e => msg($('rel-msg'), 'erro', 'Não foi possível salvar o CSV aqui: ' + esc(e.message)));
+}
+
+function descreverFiltros() {
+  const p = [];
+  if ($('f-de').value) p.push('de ' + $('f-de').value.split('-').reverse().join('/'));
+  if ($('f-ate').value) p.push('até ' + $('f-ate').value.split('-').reverse().join('/'));
+  [['f-tipo', 'tipo'], ['f-status', 'status'], ['f-bairro', 'bairro']].forEach(([id, n]) => {
+    const s = $(id); if (s.value) p.push(`${n}: ${s.options[s.selectedIndex].text}`);
+  });
+  if ($('f-busca').value.trim()) p.push(`busca: "${$('f-busca').value.trim()}"`);
+  return p.length ? p.join('; ') : 'sem filtros';
+}
+function imprimir() {
+  $('imp-info').textContent = `Gerado em ${new Date().toLocaleString('pt-BR')}. Filtros: ${descreverFiltros()}.`;
+  if (EM_QUADRO) msg($('rel-msg'), 'info', 'Se a janela de impressão não abrir, a visualização atual bloqueia a impressão: baixe a página (botão "Baixar página") e imprima a partir do navegador.');
+  try { window.print(); } catch (_) {}
+}
+
+// Backup completo (fotos embutidas em base64) para levar a outro aparelho ou sistema
+async function exportarJSON() {
+  if (!cache.length) { msg($('rel-msg'), 'aviso', 'Não há registros para exportar.'); return; }
+  msg($('rel-msg'), 'info', 'Gerando backup...');
+  const registros = await Promise.all(cache.map(async r => ({...r, fotos: await Promise.all((r.fotos || []).map(blobParaDataURL))})));
+  const pacote = {formato: 'ocorrencias-vias', versao: 1, exportadoEm: new Date().toISOString(), registros};
+  try {
+    const ok = await salvarArquivo(new Blob([JSON.stringify(pacote)], {type: 'application/json'}), `backup_ocorrencias_${new Date().toISOString().slice(0, 10)}.json`);
+    msg($('rel-msg'), ok ? 'ok' : 'aviso', ok ? `Backup com ${registros.length} registro(s) gerado.` : 'Backup cancelado.');
+  } catch (e) { msg($('rel-msg'), 'erro', 'Não foi possível salvar o backup aqui: ' + esc(e.message)); }
+}
+
+// Importa backup de outro aparelho; em conflito, fica a versão atualizada mais recentemente
+async function importarJSON(file) {
+  try {
+    const dados = JSON.parse(await file.text());
+    const lista = Array.isArray(dados) ? dados : dados.registros;
+    if (!Array.isArray(lista)) throw new Error('arquivo não está no formato esperado');
+    const existentes = new Map(cache.map(r => [r.id, r]));
+    let novos = 0, atualizados = 0, ignorados = 0;
+    for (const r of lista) {
+      if (!r || !r.id || !r.data || !r.tipo) { ignorados++; continue; }
+      const ex = existentes.get(r.id);
+      if (ex && (ex.atualizadoEm || '') >= (r.atualizadoEm || '')) { ignorados++; continue; }
+      const urls = (r.fotos || []).filter(u => typeof u === 'string' && u.startsWith('data:image/')).slice(0, MAX_FOTOS);
+      r.fotos = await Promise.all(urls.map(u => fetch(u).then(x => x.blob())));
+      await DB.salvar(r);
+      ex ? atualizados++ : novos++;
+    }
+    await carregarRelatorio();
+    msg($('rel-msg'), 'ok', `Importação concluída: ${novos} novo(s), ${atualizados} atualizado(s), ${ignorados} ignorado(s).`);
+  } catch (e) {
+    msg($('rel-msg'), 'erro', 'Não foi possível importar: ' + esc(e.message));
+  }
+}
+
+/* ===================== Inicialização e eventos ===================== */
+async function iniciar() {
+  // Preenche listas a partir das constantes
+  $('tipo').innerHTML += Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('f-tipo').innerHTML += Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('f-status').innerHTML += Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('gravidade').innerHTML = Object.entries(GRAVIDADE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+  try { await DB.abrir(); }
+  catch (e) {
+    DB.memoria = new Map();
+    document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="msg aviso">Este navegador ou visualização não permite guardar dados no aparelho. Os registros ficam só enquanto a página estiver aberta: exporte o CSV ou o backup antes de fechar, ou <button type="button" class="link" data-baixar-pagina-rel>baixe a página</button> e use-a direto no navegador.</div>`);
+  }
+  // Pede ao navegador para não apagar os dados automaticamente (quando suportado)
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  // Abas
+  $('tab-registro').onclick = () => abrirAba('registro');
+  $('tab-relatorios').onclick = () => abrirAba('relatorios');
+
+  // Data
+  $('ajustar-data').onchange = e => {
+    $('bloco-data').classList.toggle('oculto', !e.target.checked);
+    if (e.target.checked) { $('data').value = paraInputLocal(new Date()); $('data').max = paraInputLocal(new Date()); }
+  };
+
+  // Localização
+  $('modo-gps').onclick = () => definirModo('gps');
+  $('modo-manual').onclick = () => definirModo('manual');
+  $('btn-gps').onclick = capturarGPS;
+  $('btn-coord').onclick = usarCoordenadasColadas;
+  $('coord-texto').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); usarCoordenadasColadas(); } };
+  document.addEventListener('click', e => { if (e.target.closest('[data-baixar-pagina]')) baixarPagina($('gps-status')); if (e.target.closest('[data-baixar-pagina-rel]')) baixarPagina($('rel-msg')); });
+  $('gps-status').onclick = e => { if (e.target.matches('[data-ir-manual]')) { definirModo('manual'); $('m-rua').focus(); } };
+
+  // Tipo e descrição
+  $('tipo').onchange = () => $('descr-obr').classList.toggle('oculto', $('tipo').value !== 'outro');
+  $('descricao').oninput = () => { $('descr-cont').textContent = $('descricao').value.length; };
+
+  // Fotos
+  $('btn-camera').onclick = () => $('in-camera').click();
+  $('btn-galeria').onclick = () => $('in-galeria').click();
+  ['in-camera', 'in-galeria'].forEach(id => $(id).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) adicionarFotos(l); });
+  $('fotos-prev').onclick = e => { const b = e.target.closest('[data-remover]'); if (b) removerFoto(+b.dataset.remover); };
+
+  // Formulário
+  // Envio pelo clique (não por submit), pois quadros isolados bloqueiam o envio de formulários
+  $('btn-enviar').onclick = enviar;
+  $('form').onsubmit = e => e.preventDefault();
+  $('btn-limpar').onclick = () => { limparFormulario(); msg($('msg-sucesso'), '', ''); };
+  $('resumo-erros').onclick = e => { const b = e.target.closest('[data-foco]'); if (b) { const el = $(b.dataset.foco); el.scrollIntoView({block: 'center'}); el.focus(); } };
+
+  // Relatórios
+  ['f-de', 'f-ate', 'f-tipo', 'f-status', 'f-bairro'].forEach(id => $(id).onchange = renderRelatorio);
+  $('f-busca').oninput = renderRelatorio;
+  $('btn-limpar-filtros').onclick = () => { ['f-de', 'f-ate', 'f-tipo', 'f-status', 'f-bairro', 'f-busca'].forEach(id => $(id).value = ''); renderRelatorio(); };
+  document.querySelectorAll('th.ord').forEach(th => th.onclick = () => {
+    const c = th.dataset.ord;
+    ordem = {campo: c, dir: ordem.campo === c && ordem.dir === 'asc' ? 'desc' : 'asc'};
+    renderRelatorio();
+  });
+  $('tbody').onclick = e => {
+    const v = e.target.closest('[data-ver]'); if (v) return verDetalhes(v.dataset.ver);
+    const x = e.target.closest('[data-excluir]'); if (x) return excluir(x.dataset.excluir);
+  };
+  $('tbody').onchange = e => { if (e.target.matches('[data-status]')) mudarStatus(e.target.dataset.status, e.target.value); };
+  $('btn-csv').onclick = exportarCSV;
+  $('btn-imprimir').onclick = imprimir;
+  $('btn-json').onclick = exportarJSON;
+  $('btn-importar').onclick = () => $('in-json').click();
+  $('in-json').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarJSON(f); };
+
+  // Detalhes
+  $('dlg-fechar').onclick = fecharDetalhes;
+  $('dlg').addEventListener('close', () => { urlsDetalhe.forEach(u => URL.revokeObjectURL(u)); urlsDetalhe = []; });
+
+  // Abre direto nos relatórios com ...html#relatorios
+  if (location.hash === '#relatorios') abrirAba('relatorios');
+}
+iniciar();
+</script>
+</body>
+</html>
