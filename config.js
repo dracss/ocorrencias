@@ -4,6 +4,6 @@
 // permite fazer é limitado pelas regras do setup.sql (o público só envia ocorrências).
 // NUNCA coloque aqui a chave secreta (secret / service_role).
 window.CONFIG_OCORRENCIAS = {
-  SUPABASE_URL: '',            // ex.: 'https://abcdefghijkl.supabase.co'
-  SUPABASE_CHAVE_PUBLICA: ''   // ex.: 'sb_publishable_...' ou a chave anon 'eyJ...'
+  SUPABASE_URL: 'https://rccnrpuwmccinhkqsscl.supabase.co',
+  SUPABASE_CHAVE_PUBLICA: 'sb_publishable_snljh4XlvxASBV5J7Ds-Kg_2WL9wzgK'
 };

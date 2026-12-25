@@ -51,14 +51,21 @@ create table if not exists public.gestores (
 );
 
 -- Função usada nas políticas: o usuário logado é gestor?
-create or replace function public.is_gestor()
+-- Fica no esquema "privado", que não é exposto pela API.
+create schema if not exists privado;
+revoke all on schema privado from public, anon;
+grant usage on schema privado to authenticated;
+
+create or replace function privado.is_gestor()
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.gestores where user_id = auth.uid());
 $$;
+revoke execute on function privado.is_gestor() from public, anon;
+grant execute on function privado.is_gestor() to authenticated;
 
 -- ---------- Gatilhos: o servidor decide datas, status inicial e histórico ----------
 create or replace function public.ocorrencia_antes_inserir()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.criado_em     := now();
   new.atualizado_em := now();
@@ -69,7 +76,7 @@ begin
 end $$;
 
 create or replace function public.ocorrencia_antes_atualizar()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   -- campos que não podem ser alterados depois do registro
   new.id := old.id; new.criado_em := old.criado_em;
@@ -102,19 +109,19 @@ create policy ocorrencias_insert_publico on public.ocorrencias
 
 drop policy if exists ocorrencias_select_gestor on public.ocorrencias;
 create policy ocorrencias_select_gestor on public.ocorrencias
-  for select to authenticated using (public.is_gestor());
+  for select to authenticated using ((select privado.is_gestor()));
 
 drop policy if exists ocorrencias_update_gestor on public.ocorrencias;
 create policy ocorrencias_update_gestor on public.ocorrencias
-  for update to authenticated using (public.is_gestor()) with check (public.is_gestor());
+  for update to authenticated using ((select privado.is_gestor())) with check ((select privado.is_gestor()));
 
 drop policy if exists ocorrencias_delete_gestor on public.ocorrencias;
 create policy ocorrencias_delete_gestor on public.ocorrencias
-  for delete to authenticated using (public.is_gestor());
+  for delete to authenticated using ((select privado.is_gestor()));
 
 drop policy if exists gestores_ve_proprio on public.gestores;
 create policy gestores_ve_proprio on public.gestores
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 -- Permissões explícitas (o público não recebe SELECT)
 revoke all on public.ocorrencias from anon, authenticated;
@@ -122,8 +129,6 @@ grant insert on public.ocorrencias to anon, authenticated;
 grant select, update, delete on public.ocorrencias to authenticated;
 revoke all on public.gestores from anon, authenticated;
 grant select on public.gestores to authenticated;
-revoke execute on function public.is_gestor() from public, anon;
-grant execute on function public.is_gestor() to authenticated;
 
 -- ---------- Fotos (bucket privado, só JPEG até 3 MB) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -138,11 +143,11 @@ create policy fotos_insert_publico on storage.objects
 
 drop policy if exists fotos_select_gestor on storage.objects;
 create policy fotos_select_gestor on storage.objects
-  for select to authenticated using (bucket_id = 'fotos' and public.is_gestor());
+  for select to authenticated using (bucket_id = 'fotos' and (select privado.is_gestor()));
 
 drop policy if exists fotos_delete_gestor on storage.objects;
 create policy fotos_delete_gestor on storage.objects
-  for delete to authenticated using (bucket_id = 'fotos' and public.is_gestor());
+  for delete to authenticated using (bucket_id = 'fotos' and (select privado.is_gestor()));
 
 -- =====================================================================
 -- CADASTRAR UM GESTOR (repita para cada pessoa)
