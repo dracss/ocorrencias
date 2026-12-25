@@ -17,6 +17,7 @@
 
 <main>
 <div id="aviso-config"></div>
+<div id="aviso-navegador"></div>
 <section id="aba-registro">
 <form id="form" novalidate>
   <div id="resumo-erros" class="msg erro oculto" role="alert" tabindex="-1"></div>
@@ -42,6 +43,10 @@
     <div id="bloco-gps">
       <div class="linha-btn"><button type="button" class="btn" id="btn-gps">Capturar minha localização</button></div>
       <div id="gps-status" aria-live="polite"></div>
+      <details id="gps-ajuda" style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--azul)">O celular não pergunta se pode usar a localização?</summary>
+        <div id="gps-ajuda-texto" style="font-size:.92rem"></div>
+      </details>
       <div id="gps-resultado" class="coords oculto"></div>
       <details id="coord-manual" style="margin-top:12px">
         <summary style="cursor:pointer;color:var(--azul)">GPS bloqueado? Cole as coordenadas ou o link do mapa</summary>
