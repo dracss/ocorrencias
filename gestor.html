@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f4e79">
+<title>Relatórios de ocorrências (acesso restrito)</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <h1>Relatórios de Ocorrências</h1>
+  <p>Área restrita a gestores autorizados</p>
+</header>
+
+<main>
+<!-- ================= LOGIN ================= -->
+<section id="tela-login" class="card login">
+  <h2>Entrar</h2>
+  <div id="login-msg" aria-live="polite"></div>
+  <label for="l-email">E-mail</label>
+  <input type="email" id="l-email" autocomplete="username" inputmode="email">
+  <label for="l-senha">Senha</label>
+  <input type="password" id="l-senha" autocomplete="current-password">
+  <div class="linha-btn"><button type="button" class="btn grande" id="btn-entrar">Entrar</button></div>
+  <p style="font-size:.85rem;color:#666;margin-bottom:0">O acesso é criado pelo administrador do sistema. <a href="index.html">Voltar ao registro de ocorrências</a></p>
+</section>
+
+<!-- ================= RELATÓRIOS ================= -->
+<section id="tela-relatorios" class="oculto">
+  <div class="barra-gestor nao-imprimir">
+    <span id="quem"></span>
+    <span class="linha-btn" style="margin:0">
+      <button type="button" class="btn peq sec" id="btn-atualizar">Atualizar dados</button>
+      <button type="button" class="btn peq perigo" id="btn-sair">Sair</button>
+    </span>
+  </div>
+
+  <div class="so-impressao">
+    <h2 style="margin:0">Relatório de ocorrências em vias públicas</h2>
+    <p id="imp-info" style="margin:4px 0 12px;font-size:9pt"></p>
+  </div>
+
+  <div class="card nao-imprimir">
+    <h2>Filtros</h2>
+    <div class="grid c4">
+      <div><label for="f-de">De</label><input type="date" id="f-de"></div>
+      <div><label for="f-ate">Até</label><input type="date" id="f-ate"></div>
+      <div><label for="f-cidade">Cidade</label><select id="f-cidade"><option value="">Todas</option></select></div>
+      <div><label for="f-bairro">Bairro</label><select id="f-bairro"><option value="">Todos</option></select></div>
+    </div>
+    <div class="grid c4">
+      <div><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option></select></div>
+      <div><label for="f-status">Status</label><select id="f-status"><option value="">Todos</option></select></div>
+      <div><label for="f-gravidade">Risco</label><select id="f-gravidade"><option value="*">Todos</option></select></div>
+      <div><label for="f-fotos">Fotos</label><select id="f-fotos"><option value="">Todas</option><option value="com">Com fotos</option><option value="sem">Sem fotos</option></select></div>
+    </div>
+    <div class="grid c2">
+      <div><label for="f-modo">Origem da localização</label><select id="f-modo"><option value="">Todas</option></select></div>
+      <div><label for="f-busca">Buscar (protocolo, rua, referência, descrição)</label><input type="search" id="f-busca"></div>
+    </div>
+    <div class="linha-btn">
+      <button type="button" class="btn sec" id="btn-limpar-filtros">Limpar filtros</button>
+      <button type="button" class="btn" id="btn-csv">Exportar CSV</button>
+      <button type="button" class="btn" id="btn-geojson">Exportar GeoJSON</button>
+      <button type="button" class="btn" id="btn-imprimir">Imprimir / PDF</button>
+    </div>
+    <div id="rel-msg" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <div class="resumo" id="resumo"></div>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr>
+          <th class="ord" data-ord="id">Protocolo</th>
+          <th class="ord desc" data-ord="data">Data</th>
+          <th class="ord" data-ord="tipo">Tipo</th>
+          <th>Local</th>
+          <th class="ord" data-ord="bairro">Bairro</th>
+          <th class="ord" data-ord="cidade">Cidade</th>
+          <th class="ord" data-ord="status">Status</th>
+          <th>Fotos</th>
+          <th>Mapa</th>
+          <th class="nao-imprimir">Ações</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="totais">
+    <div class="card"><h2>Totais por tipo</h2><div id="tot-tipo"></div></div>
+    <div class="card"><h2>Totais por status</h2><div id="tot-status"></div></div>
+    <div class="card"><h2>Totais por cidade</h2><div id="tot-cidade"></div></div>
+    <div class="card"><h2>Totais por bairro</h2><div id="tot-bairro"></div></div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg-cab"><h3 id="dlg-titulo"></h3><button type="button" class="btn peq sec" id="dlg-fechar">Fechar</button></div>
+  <div class="dlg-corpo" id="dlg-corpo"></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script src="gestor.js"></script>
+</body>
+</html>
